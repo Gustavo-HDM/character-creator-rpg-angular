@@ -1,0 +1,193 @@
+<div class="min-vh-100 text-light py-4">
+  <div class="container">
+
+    <div class="text-center mb-5">
+      <h1 class="display-4 fw-bold text-warning">Criador de Personagens D&D</h1>
+    </div>
+
+    <div class="card bg-secondary bg-opacity-25 border-warning border-opacity-50 mb-5">
+      <div class="card-header border-warning border-opacity-50">
+        <h4 class="mb-0 text-warning">
+          {{ editingId ? 'Editar Personagem' : 'Novo Personagem' }}
+        </h4>
+      </div>
+      <div class="card-body">
+
+        <div class="mb-3">
+          <label class="form-label text-light">Nome do Personagem</label>
+          <input
+            type="text"
+            class="form-control bg-dark text-light border-secondary"
+            [(ngModel)]="form.name"
+            name="name"
+          />
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-3">
+            <label class="form-label text-light">Raça</label>
+            <select class="form-select bg-dark text-light border-secondary" [(ngModel)]="form.race" name="race">
+              <option value="">Selecione...</option>
+              <option *ngFor="let race of races" [value]="race">{{ race }}</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label text-light">Classe</label>
+            <select class="form-select bg-dark text-light border-secondary" [(ngModel)]="form.class" name="class">
+              <option value="">Selecione...</option>
+              <option *ngFor="let cls of classes" [value]="cls">{{ cls }}</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label text-light">Nível</label>
+            <input
+              type="number" min="1" max="20"
+              class="form-control bg-dark text-light border-secondary"
+              [(ngModel)]="form.level"
+              name="level"
+            />
+          </div>
+          <div class="col-md-2">
+            <label class="form-label text-light">Arma</label>
+            <select class="form-select bg-dark text-light border-secondary" [(ngModel)]="form.weapon" name="weapon">
+              <option value="">Selecione...</option>
+              <option *ngFor="let weapon of weapons" [value]="weapon">{{ weapon }}</option>
+            </select>
+          </div>
+          <div class="col-md-2">
+            <label class="form-label text-light">Armadura</label>
+            <select class="form-select bg-dark text-light border-secondary" [(ngModel)]="form.armor" name="armor">
+              <option value="">Selecione...</option>
+              <option *ngFor="let armor of armors" [value]="armor">{{ armor }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label text-light">Tendência Moral</label>
+          <div class="d-flex flex-wrap gap-2">
+            <button
+              *ngFor="let a of alignments"
+              type="button"
+              class="btn btn-sm"
+              [class.btn-warning]="form.alignment === a"
+              [class.btn-outline-secondary]="form.alignment !== a"
+              (click)="form.alignment = a"
+            >{{ a }}</button>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <label class="form-label text-light mb-0">Distribuição de Atributos</label>
+            <span
+              class="badge"
+              [class.bg-success]="remainingPoints > 0"
+              [class.bg-warning]="remainingPoints === 0"
+            >
+              {{ remainingPoints }} / {{ TOTAL_POINTS }} pontos restantes
+            </span>
+          </div>
+          <div class="row g-2">
+            <div class="col-6 col-md-4" *ngFor="let key of attrKeys">
+              <div class="p-2 rounded border border-secondary text-center">
+                <div class="small text-secondary mb-1">{{ attrLabels[key] }}</div>
+                <div class="d-flex align-items-center justify-content-center gap-2">
+                  <button class="btn btn-sm btn-outline-secondary px-2 py-0" (click)="decrementAttr(key)">−</button>
+                  <div class="d-flex flex-column align-items-center" style="min-width:40px">
+                    <span class="fw-bold text-warning fs-5 lh-1">{{ form.attributes[key] }}</span>
+                    <span class="small lh-1 mt-1"
+                      [class.text-success]="getModifier(form.attributes[key]).startsWith('+')"
+                      [class.text-danger]="getModifier(form.attributes[key]).startsWith('-')"
+                      [class.text-secondary]="getModifier(form.attributes[key]) === '+0'"
+                    >{{ getModifier(form.attributes[key]) }}</span>
+                  </div>
+                  <button class="btn btn-sm btn-outline-secondary px-2 py-0" (click)="incrementAttr(key)">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex gap-2">
+          <button
+            class="btn btn-warning fw-bold"
+            (click)="onSubmit()"
+            [disabled]="!isFormValid()"
+          >
+            {{ editingId ? 'Salvar Alterações' : 'Criar Personagem' }}
+          </button>
+          <button
+            class="btn btn-outline-secondary"
+            (click)="resetForm()"
+            *ngIf="editingId"
+          >
+            Cancelar
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <h4 class="text-warning mb-3">Personagens Criados ({{ characters.length }})</h4>
+
+    <div *ngIf="characters.length === 0" class="text-center text-secondary py-5">
+      <p>Nenhum personagem criado ainda. Forje o primeiro!</p>
+    </div>
+
+    <div class="row g-3">
+      <div class="col-md-6 col-lg-4" *ngFor="let char of characters">
+        <div class="card h-100 bg-secondary bg-opacity-25 border-secondary">
+          <div class="card-body">
+
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <h5 class="card-title text-warning mb-0">{{ char.name }}</h5>
+              <span class="badge" [class]="getAlignmentBadgeClass(char.alignment)">
+                {{ char.alignment }}
+              </span>
+            </div>
+
+            <p class="text-secondary small mb-1">
+              {{ char.race }} · {{ char.class }} · Nível {{ char.level }}
+            </p>
+            <p class="text-secondary small mb-2">
+              {{ char.weapon }} · {{ char.armor }}
+            </p>
+
+            <div class="d-flex flex-wrap gap-1 mb-3">
+              <span *ngFor="let key of attrKeys" class="badge bg-dark border border-secondary text-light small">
+                {{ attrLabels[key].substring(0,3) }}: {{ char.attributes[key] }}
+                <span
+                  [class.text-success]="getModifier(char.attributes[key]).startsWith('+')"
+                  [class.text-danger]="getModifier(char.attributes[key]).startsWith('-')"
+                >({{ getModifier(char.attributes[key]) }})</span>
+              </span>
+            </div>
+
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm btn-outline-warning flex-fill" (click)="onEdit(char)">
+                Editar
+              </button>
+              <button
+                class="btn btn-sm flex-fill"
+                [class.btn-outline-danger]="showDeleteConfirm !== char.id"
+                [class.btn-danger]="showDeleteConfirm === char.id"
+                (click)="showDeleteConfirm === char.id ? onDelete(char.id) : (showDeleteConfirm = char.id)"
+              >
+                {{ showDeleteConfirm === char.id ? 'Confirmar' : 'Deletar' }}
+              </button>
+            </div>
+
+            <div *ngIf="showDeleteConfirm === char.id" class="mt-2">
+              <button class="btn btn-sm btn-outline-secondary w-100" (click)="showDeleteConfirm = null">
+                Cancelar exclusão
+              </button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
